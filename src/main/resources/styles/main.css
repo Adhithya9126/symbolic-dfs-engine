@@ -1,0 +1,53 @@
+/* Glitch in the System - Cyberpunk JavaFX Theme */
+
+.root {
+    -bg-dark: rgb(10, 12, 16);
+    -bg-panel: rgb(15, 20, 28);
+    -neon-cyan: rgb(0, 240, 255);
+    -neon-magenta: rgb(255, 0, 255);
+    -neon-green: rgb(57, 255, 20);
+    -neon-red: rgb(255, 45, 95);
+    -neon-gold: rgb(255, 215, 0);
+    -text-light: rgb(240, 245, 250);
+
+    -fx-background-color: -bg-dark;
+    -fx-font-family: "Monospaced", "Courier New", monospace;
+}
+
+.button {
+    -fx-background-color: transparent;
+    -fx-border-color: -neon-cyan;
+    -fx-border-width: 2px;
+    -fx-text-fill: -neon-cyan;
+    -fx-font-size: 14px;
+    -fx-font-family: "Monospaced", "Courier New", monospace;
+    -fx-padding: 8px 16px;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: -neon-cyan;
+    -fx-text-fill: -bg-dark;
+}
+
+.button:pressed {
+    -fx-background-color: rgba(0, 240, 255, 0.7);
+}
+
+.button:disabled {
+    -fx-opacity: 0.35;
+    -fx-cursor: default;
+}
+
+.label {
+    -fx-text-fill: -text-light;
+    -fx-font-family: "Monospaced", "Courier New", monospace;
+}
+
+.scroll-pane {
+    -fx-background-color: -bg-dark;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: -bg-dark;
+}
