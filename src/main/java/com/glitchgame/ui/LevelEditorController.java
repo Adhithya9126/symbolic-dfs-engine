@@ -20,8 +20,10 @@ import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.MouseButton;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
@@ -41,9 +43,9 @@ import java.io.File;
 public class LevelEditorController {
     private final BorderPane root;
     private final Stage stage;
-    private final Grid grid;
+    private Grid grid;
     private final GridRenderer renderer;
-    private final RuleEngine ruleEngine;
+    private RuleEngine ruleEngine;
     private final HintProvider hintProvider;
     private final Canvas canvas;
     private final SearchTreeCanvas treeCanvas;
@@ -107,6 +109,20 @@ public class LevelEditorController {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
+        ComboBox<String> sizeSelector = new ComboBox<>();
+        sizeSelector.getItems().addAll("12x9", "15x10", "18x12");
+        sizeSelector.setValue("15x10");
+        sizeSelector.setStyle("-fx-background-color: rgba(0,240,255,0.08); -fx-border-color: #00F0FF; -fx-font-family: 'Monospaced'; -fx-font-size: 11px;");
+        sizeSelector.setOnAction(e -> {
+            String[] parts = sizeSelector.getValue().split("x");
+            resizeGrid(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
+        });
+
+        Button borderBtn = actionButton("BORDER WALLS", e -> {
+            addBorderWalls();
+            ruleEngine.updateRules();
+            renderBoard();
+        });
         Button clearBtn = actionButton("CLEAR", e -> {
             grid.clear();
             renderer.clearGhostPath();
@@ -127,7 +143,7 @@ public class LevelEditorController {
             stage.getScene().setRoot(menu.getRoot());
         });
 
-        topBar.getChildren().addAll(title, spacer, templateBtn, clearBtn, importBtn, exportBtn, playBtn, menuBtn);
+        topBar.getChildren().addAll(title, spacer, sizeSelector, borderBtn, templateBtn, clearBtn, importBtn, exportBtn, playBtn, menuBtn);
 
         // Left Palette
         VBox palette = createPalette();
@@ -153,8 +169,8 @@ public class LevelEditorController {
             }
         });
 
-        canvas.setOnMousePressed(e -> handleCanvasClick(e.getX(), e.getY()));
-        canvas.setOnMouseDragged(e -> handleCanvasClick(e.getX(), e.getY()));
+        canvas.setOnMousePressed(e -> handleCanvasClick(e.getX(), e.getY(), e.getButton() == MouseButton.SECONDARY));
+        canvas.setOnMouseDragged(e -> handleCanvasClick(e.getX(), e.getY(), e.getButton() == MouseButton.SECONDARY));
 
         // Right DFS Lab
         VBox labPanel = createDfsLabPanel();
@@ -273,7 +289,40 @@ public class LevelEditorController {
         return panel;
     }
 
-    private void handleCanvasClick(double mouseX, double mouseY) {
+    private void resizeGrid(int newWidth, int newHeight) {
+        Grid resized = new Grid(newWidth, newHeight);
+        for (Entity entity : grid.getAllEntities()) {
+            Position p = entity.getPosition();
+            if (resized.isValidPosition(p)) {
+                resized.addEntity(entity.copy());
+            }
+        }
+        this.grid = resized;
+        this.ruleEngine = new RuleEngine(this.grid);
+        this.ruleEngine.updateRules();
+        renderer.clearGhostPath();
+        renderBoard();
+        statusLabel.setText("Resized grid to " + newWidth + "x" + newHeight + ".");
+    }
+
+    private void addBorderWalls() {
+        for (int x = 0; x < grid.getWidth(); x++) {
+            placeWallIfEmpty(new Position(x, 0));
+            placeWallIfEmpty(new Position(x, grid.getHeight() - 1));
+        }
+        for (int y = 1; y < grid.getHeight() - 1; y++) {
+            placeWallIfEmpty(new Position(0, y));
+            placeWallIfEmpty(new Position(grid.getWidth() - 1, y));
+        }
+    }
+
+    private void placeWallIfEmpty(Position pos) {
+        if (grid.getEntitiesAt(pos, GridLayer.ENTITY).isEmpty()) {
+            grid.addEntity(EntityFactory.createEntity(EntityType.WALL, pos));
+        }
+    }
+
+    private void handleCanvasClick(double mouseX, double mouseY, boolean forceErase) {
         double canvasW = canvas.getWidth();
         double canvasH = canvas.getHeight();
         double margin = GameSettings.getInstance().isGridCoordinatesEnabled() ? 22.0 : 8.0;
@@ -292,7 +341,7 @@ public class LevelEditorController {
             return;
         }
 
-        if (eraseMode) {
+        if (eraseMode || forceErase) {
             for (Entity text : grid.getEntitiesAt(pos, GridLayer.TEXT)) {
                 grid.removeEntity(text);
             }

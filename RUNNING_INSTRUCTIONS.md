@@ -1,103 +1,39 @@
-# Running Glitch in the System
+# Running Symbolic DFS Engine
 
-## Current Issue: Java Version Mismatch
+## Prerequisites
+- **Java 21+** (JDK 21 LTS recommended; verified with Maven on JDK 21–27)
+- **Maven 3.9+** (or **Gradle 8.5+** on JDK 21)
 
-Your system has **Java 8** installed, but this project uses modern Java 21 features:
-- Records (Position, GridSnapshot, etc.)
-- Sealed interfaces (Entity)
-- Pattern matching
-- Switch expressions
-
-## Option 1: Install Java 21 (Recommended)
-
-1. Download Java 21 from:
-   - **Oracle JDK 21**: https://www.oracle.com/java/technologies/downloads/#java21
-   - **OpenJDK 21** (Temurin): https://adoptium.net/temurin/releases/?version=21
-
-2. Install and set JAVA_HOME environment variable
-
-3. Run the game:
-   ```bash
-   # If you install Gradle
-   gradle run
-   
-   # Or using an IDE (IntelliJ IDEA recommended)
-   # Open project → Run Main.java
-   ```
-
-## Option 2: Quick Test with IntelliJ IDEA
-
-1. Download **IntelliJ IDEA Community Edition** (free): https://www.jetbrains.com/idea/download/
-2. Open the project folder
-3. IntelliJ will automatically download JDK 21 for you
-4. Right-click `Main.java` → Run
-
-## Option 3: Use VS Code with Java Extension
-
-1. Install **Extension Pack for Java** in VS Code
-2. Let VS Code install JDK 21 automatically
-3. Press F5 to run
-
-## Manual Compilation (After Installing Java 21)
-
-If you have Java 21 but no Gradle:
-
+## Option 1: Using Maven (Recommended)
 ```bash
-# Create directories
-mkdir -p out/production
+# Run the full JUnit 5 test suite (19 tests including campaign solvability)
+mvn test
 
-# Compile (assuming JavaFX is on classpath)
-javac -d out/production --module-path "C:\Path\To\javafx-sdk-21\lib" \
-  --add-modules javafx.controls,javafx.fxml,javafx.media \
-  src/main/java/com/glitchgame/**/*.java
+# Launch the interactive JavaFX application
+mvn javafx:run
 
-# Run
-java --module-path "C:\Path\To\javafx-sdk-21\lib" \
-  --add-modules javafx.controls,javafx.fxml,javafx.media \
-  -cp out/production com.glitchgame.Main
+# Run the CLI AI solver benchmark across all 8 sectors
+mvn test-compile exec:java -Dexec.mainClass="com.glitchgame.solver.SearchBenchmarkRunner"
 ```
 
-## Installing Gradle Wrapper (After Java 21 is installed)
-
+## Option 2: Using Gradle (JDK 21)
 ```bash
-# If you have Gradle installed globally
-gradle wrapper --gradle-version 8.5
-
-# Then you can use
-./gradlew run
+gradle test
+gradle run
 ```
 
-## Easiest Path Forward
-
-**For immediate testing**: Use IntelliJ IDEA Community Edition - it handles everything automatically including JDK download!
-
-1. Download: https://www.jetbrains.com/idea/download/
-2. Open project
-3. Click Run
-
-The IDE will:
-- Auto-detect the project structure
-- Download JDK 21 if needed
-- Download JavaFX dependencies
-- Compile and run the game
+## Option 3: Using an IDE (IntelliJ IDEA / VS Code)
+1. Open the repository folder as a Maven or Gradle project.
+2. Select JDK 21+ as the Project SDK.
+3. Run `com.glitchgame.Main`.
 
 ---
 
-## What You'll See When It Runs
-
-1. **Main Menu** with neon cyan/magenta cyberpunk theme
-2. Click "NEW_GAME" 
-3. Test level loads with:
-   - Player (cyan square)
-   - Walls (gray)
-   - Flag (gold)
-   - Text blocks showing active rules
-
-**Controls:**
-- Arrow Keys or WASD - Move
-- Z - Undo
-- Y - Redo  
-- R - Restart
-- ESC - Menu
-
-**Goal:** Move the player to the flag to win!
+## Controls & AI Inspector Guide
+- **Move**: `W A S D` or Arrow Keys
+- **Undo / Redo**: `Z` / `Y`
+- **Hint (BFS)**: `H`
+- **Restart Sector**: `R`
+- **Return to Menu / Editor**: `ESC`
+- **AI Inspector Panel**: Select `DFS`, `BFS`, or `A*`, click `SOLVE & TRACE` to animate the search tree, `PLAY AI` to watch auto-solve, or `COMPARE DFS vs BFS vs A*` for live telemetry.
+- **Level Editor & DFS Lab**: Left-click to paint tiles/rules, right-click to erase, resize the grid (`12x9`, `15x10`, `18x12`), validate solvability with DFS/BFS, and click `TEST PLAY >`.

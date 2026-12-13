@@ -57,6 +57,28 @@
 
 ---
 
+## 📊 Verified AI Solver Benchmarks (DFS vs. BFS vs. A*)
+
+Measured across all 8 campaign sectors (`SearchBenchmarkRunner` / `SolverAndCampaignTest`):
+
+| Sector | Name | BFS (Moves / States) | A* (Moves / States) | DFS (Moves / States) | A* Speedup vs BFS |
+|---|---|---|---|---|---|
+| 01 | Boot Sector | 15 / 923 | 15 / 33 | 17 / 1,029 | **28.0×** |
+| 02 | Push Protocol | 13 / 3,022 | 13 / 38 | 15 / 2,686 | **79.5×** |
+| 03 | Rule Breaker | 11 / 5,263 | 11 / 12 | 11 / 33 | **438.6×** |
+| 04 | Parallel Agents | 7 / 89 | 7 / 8 | 11 / 15 | **11.1×** |
+| 05 | Hazard Pruning | 15 / 35,653 | 15 / 45 | 17 / 9,200 | **792.3×** |
+| 06 | Key & Firewall | 11 / 1,177 | 11 / 12 | 11 / 12 | **98.1×** |
+| 07 | Polymorph Kernel | 10 / 1,884 | 10 / 149 | 12 / 2,593 | **12.6×** |
+| 08 | Mainframe Core | 20 / 4,005 | 20 / 89 | 24 / 24,515 | **45.0×** |
+
+Run the benchmark utility directly:
+```bash
+mvn test-compile exec:java -Dexec.mainClass="com.glitchgame.solver.SearchBenchmarkRunner"
+```
+
+---
+
 ## 🏗️ Software Architecture & Design Patterns
 
 ```mermaid
