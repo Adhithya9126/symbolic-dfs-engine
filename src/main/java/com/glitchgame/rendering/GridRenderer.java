@@ -4,6 +4,8 @@ import com.glitchgame.core.entity.Entity;
 import com.glitchgame.core.entity.TextBlock;
 import com.glitchgame.core.grid.Direction;
 import com.glitchgame.core.grid.Grid;
+import com.glitchgame.core.grid.GridChangeEvent;
+import com.glitchgame.core.grid.GridChangeType;
 import com.glitchgame.core.grid.GridLayer;
 import com.glitchgame.core.grid.Position;
 import com.glitchgame.rules.Property;
@@ -17,6 +19,7 @@ import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 /**
@@ -29,9 +32,17 @@ public class GridRenderer implements Observer {
     private final int scale;
     private boolean needsRepaint;
 
+    private static final long TRAIL_DURATION_MS = 320L;
+    private static final long RULE_PULSE_DURATION_MS = 360L;
+
     private List<Position> ghostPathPositions = List.of();
     private List<Direction> ghostDirections = List.of();
+    private final List<TrailPoint> movementTrails = new ArrayList<>();
+    private long rulePulseUntilMs = 0L;
+    private int lastRuleSignature = 0;
     private double scanlineOffset = 0;
+
+    private record TrailPoint(Position pos, Color color, long createdAtMs) {}
 
     public GridRenderer(int scale) {
         this.spriteFactory = SpriteFactory.getInstance();
@@ -42,6 +53,23 @@ public class GridRenderer implements Observer {
     @Override
     public void update(Observable observable, Object data) {
         needsRepaint = true;
+        long nowMs = System.currentTimeMillis();
+        if (data instanceof GridChangeEvent event) {
+            if (event.type() == GridChangeType.ENTITY_MOVED && event.affectedEntity() != null) {
+                Entity moved = event.affectedEntity();
+                if (moved.hasProperty(Property.YOU)) {
+                    movementTrails.add(new TrailPoint(moved.getPosition(), Color.rgb(0, 240, 255), nowMs));
+                }
+            } else if (event.type() == GridChangeType.RULES_UPDATED && observable instanceof Grid g) {
+                int sig = g.getActiveRules().hashCode();
+                if (lastRuleSignature != 0 && sig != lastRuleSignature) {
+                    rulePulseUntilMs = nowMs + RULE_PULSE_DURATION_MS;
+                }
+                lastRuleSignature = sig;
+            } else if (event.type() == GridChangeType.GRID_RESET) {
+                movementTrails.clear();
+            }
+        }
     }
 
     /**
@@ -114,6 +142,9 @@ public class GridRenderer implements Observer {
             drawCoordinates(gc, originX, originY, gridW, gridH, tileSize);
         }
 
+        // Fading movement light trails
+        drawMovementTrails(gc, originX, originY, tileSize);
+
         // Layers
         renderLayer(grid, gc, GridLayer.BACKGROUND, originX, originY, tileSize);
         renderLayer(grid, gc, GridLayer.ENTITY, originX, originY, tileSize);
@@ -124,9 +155,16 @@ public class GridRenderer implements Observer {
             drawGhostPath(gc, originX, originY, tileSize);
         }
 
-        // Board neon border
-        gc.setStroke(Color.rgb(0, 240, 255, 0.45));
-        gc.setLineWidth(1.5);
+        // Board neon border (pulses magenta/cyan briefly when active rules mutate)
+        long nowMs = System.currentTimeMillis();
+        if (nowMs < rulePulseUntilMs) {
+            double pulseAlpha = (rulePulseUntilMs - nowMs) / (double) RULE_PULSE_DURATION_MS;
+            gc.setStroke(Color.rgb(255, 0, 255, 0.35 + 0.55 * pulseAlpha));
+            gc.setLineWidth(2.6);
+        } else {
+            gc.setStroke(Color.rgb(0, 240, 255, 0.45));
+            gc.setLineWidth(1.5);
+        }
         gc.strokeRect(originX, originY, boardW, boardH);
 
         // Optional CRT scanline overlay
@@ -149,6 +187,28 @@ public class GridRenderer implements Observer {
             return;
         }
         render(grid, gc, gc.getCanvas().getWidth(), gc.getCanvas().getHeight());
+    }
+
+    private void drawMovementTrails(GraphicsContext gc, double originX, double originY, double tileSize) {
+        if (movementTrails.isEmpty()) {
+            return;
+        }
+        long nowMs = System.currentTimeMillis();
+        Iterator<TrailPoint> it = movementTrails.iterator();
+        while (it.hasNext()) {
+            TrailPoint tp = it.next();
+            long age = nowMs - tp.createdAtMs();
+            if (age > TRAIL_DURATION_MS) {
+                it.remove();
+                continue;
+            }
+            double life = 1.0 - (age / (double) TRAIL_DURATION_MS);
+            double size = tileSize * (0.35 + 0.45 * life);
+            double px = originX + (tp.pos().x() + 0.5) * tileSize - size / 2.0;
+            double py = originY + (tp.pos().y() + 0.5) * tileSize - size / 2.0;
+            gc.setFill(Color.color(tp.color().getRed(), tp.color().getGreen(), tp.color().getBlue(), 0.28 * life));
+            gc.fillRoundRect(px, py, size, size, 8, 8);
+        }
     }
 
     private void renderLayer(Grid grid, GraphicsContext gc, GridLayer layer,
