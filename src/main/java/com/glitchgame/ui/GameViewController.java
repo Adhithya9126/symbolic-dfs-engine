@@ -22,6 +22,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -280,6 +281,9 @@ public class GameViewController {
         Button compareBtn = createCompactButton("COMPARE DFS vs BFS vs A*", e -> runAlgorithmComparison());
         compareBtn.setMaxWidth(Double.MAX_VALUE);
 
+        Button guideBtn = createCompactButton("CONCEPT GUIDE [?]", e -> showConceptGuide());
+        guideBtn.setMaxWidth(Double.MAX_VALUE);
+
         aiComparisonLabel.setWrapText(true);
         aiComparisonLabel.setStyle("-fx-text-fill: rgb(220, 230, 240); -fx-font-family: 'Monospaced'; -fx-font-size: 10.5px; "
                 + "-fx-background-color: rgba(10, 14, 20, 0.9); -fx-padding: 8; -fx-border-color: rgba(255,215,0,0.3);");
@@ -289,7 +293,7 @@ public class GameViewController {
                 actionRow1, actionRow2,
                 treeHeader, searchTreeCanvas,
                 aiTelemetryLabel,
-                compareBtn, aiComparisonLabel
+                compareBtn, guideBtn, aiComparisonLabel
         );
         return panel;
     }
@@ -524,6 +528,26 @@ public class GameViewController {
         renderer.clearGhostPath();
         searchTreeCanvas.setSearchResult(null, false);
         aiTelemetryLabel.setText("Overlay cleared.");
+    }
+
+    private void showConceptGuide() {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("AI & Graph Search Concept Guide");
+        alert.setHeaderText(String.format("Sector %02d: %s — %s",
+                levelData.levelNumber(), levelData.name(), levelData.effectiveConceptTag()));
+        alert.setContentText(
+                "MISSION STRATEGY:\n" + levelData.effectiveAiHint() + "\n\n"
+                + "HOW THE ENGINE MODELS THIS PUZZLE:\n"
+                + "• State (S): Grid entity positions + active parsed rules.\n"
+                + "• Actions (A): UP, DOWN, LEFT, RIGHT (atomic multi-layer push).\n"
+                + "• Cycle Pruning: Canonical state hashing skips repeated states.\n"
+                + "• DFS (IDDFS): Explores deep branches first with stack backtracking.\n"
+                + "• BFS: Level-order FIFO queue guaranteeing minimum moves.\n"
+                + "• A*: Minimizes f(n) = g(n) + Manhattan(YOU, WIN/Target)."
+        );
+        alert.initOwner(stage);
+        alert.showAndWait();
+        root.requestFocus();
     }
 
     private void startGameLoop() {

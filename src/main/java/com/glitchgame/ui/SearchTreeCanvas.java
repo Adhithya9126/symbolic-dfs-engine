@@ -188,6 +188,17 @@ public class SearchTreeCanvas extends Canvas {
             gc.fillOval(pt[0] - r, pt[1] - r, r * 2, r * 2);
         }
 
+        // Live trace telemetry overlay
+        SearchStep latest = steps.get(steps.size() - 1);
+        gc.setFont(Font.font("Monospaced", 9.5));
+        gc.setTextAlign(TextAlignment.LEFT);
+        gc.setFill(Color.rgb(185, 220, 235, 0.9));
+        gc.fillText(String.format("%s | STEP %d/%d | DEPTH %d | FRONTIER %d",
+                currentResult.algorithm() == com.glitchgame.solver.SearchTelemetry.SearchAlgorithm.A_STAR
+                        ? "A*" : currentResult.algorithm().name(),
+                visibleSteps, currentResult.trace().size(), latest.depth(), latest.frontierSize()),
+                8, 12);
+
         // Footer legend
         gc.setFont(Font.font("Monospaced", 9.5));
         gc.setTextAlign(TextAlignment.LEFT);
